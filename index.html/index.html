@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Builders Test Confirm</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 20px;line-height:1.5}button{padding:10px 16px;font-size:16px}</style>
+</head>
+<body>
+<h1>Builders Test Confirm</h1>
+<p>Staging Confirm page for the test app (builders-test://auth). Test Supabase project only. No production, sync, Council, or Apple sign-in.</p>
+<p id="status">Not signed in</p>
+<p id="detail"></p>
+<p><button id="openApp" disabled>Open test app</button></p>
+<script>
+(function(){
+  var status=document.getElementById('status');
+  var detail=document.getElementById('detail');
+  var btn=document.getElementById('openApp');
+  var hash=window.location.hash.replace(/^#/, '');
+  var params=new URLSearchParams(hash);
+  var query=new URLSearchParams(window.location.search);
+  var access=params.get('access_token');
+  var refresh=params.get('refresh_token');
+  var type=params.get('type')||query.get('type');
+  var code=query.get('code');
+  var email='';
+  function decodeJwtEmail(token){
+    try{
+      var parts=token.split('.');
+      var payload=JSON.parse(decodeURIComponent(escape(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/')))));
+      return payload.email||payload.sub||'';
+    }catch(e){ return ''; }
+  }
+  if(access){
+    email=decodeJwtEmail(access);
+    status.textContent='Signed in' + (email ? ' as ' + email : '');
+    detail.textContent='Confirm link received (type: ' + (type||'unknown') + '). Use the button below to return to the test app via builders-test://auth.';
+    var deep='builders-test://auth#access_token='+encodeURIComponent(access)+'&refresh_token='+encodeURIComponent(refresh||'')+'&type='+encodeURIComponent(type||'')+(email?('&email='+encodeURIComponent(email)):'');
+    btn.disabled=false;
+    btn.onclick=function(){ window.location.href=deep; };
+  } else if(code){
+    status.textContent='Confirm code received';
+    detail.textContent='Open this Confirm link in the test app / simulator to finish sign-in. Code type: ' + (type||'unknown') + '.';
+    btn.disabled=false;
+    btn.onclick=function(){ window.location.href='builders-test://auth?code='+encodeURIComponent(code)+'&type='+encodeURIComponent(type||''); };
+  } else {
+    status.textContent='Not signed in';
+    detail.textContent='Request a magic-link email for the test project, then open the email link to land here signed in.';
+  }
+})();
+</script>
+</body>
+</html>
